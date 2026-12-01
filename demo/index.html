@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>calendarapp: demo</title>
+  <link rel="stylesheet" href="../dist/calendarapp.css">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f4f1; color: #1f1f1d; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p.lead { margin: 0 0 16px; color: #6b6b66; font-size: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .toolbar button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid #cfcdc5; background: #fff; cursor: pointer; }
+    .toolbar button[aria-pressed="true"] { background: #1f1f1d; color: #fff; border-color: #1f1f1d; }
+    .toolbar label { font-size: 13px; display: flex; gap: 6px; align-items: center; margin-left: auto; }
+    #log:empty { display: none; }
+    #log { margin-top: 12px; font: 12px/1.6 ui-monospace, monospace; background: #fff; border: 1px solid #e6e5e0; border-radius: 12px; padding: 12px; max-height: 180px; overflow: auto; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #121211; color: #ecebe6; }
+      .toolbar button { background: #1c1c1b; color: #ecebe6; border-color: #4a4a46; }
+      .toolbar button[aria-pressed="true"] { background: #ecebe6; color: #121211; }
+      #log { background: #1c1c1b; border-color: #31312f; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Agenda por box</h1>
+  <p class="lead">Arraste para mudar horário ou box, puxe a borda direita para mudar a duração, clique num espaço vazio para criar. No teclado: Tab até um serviço, setas para mover, Shift + setas para a duração.</p>
+
+  <div class="toolbar">
+    <button id="prev" aria-label="Período anterior">←</button>
+    <button id="today">Hoje</button>
+    <button id="next" aria-label="Próximo período">→</button>
+    <button data-days="1" aria-pressed="false">1 dia</button>
+    <button data-days="3" aria-pressed="true">3 dias</button>
+    <button data-days="5" aria-pressed="false">5 dias</button>
+    <label><input type="checkbox" id="fail"> Simular erro do servidor</label>
+  </div>
+
+  <div id="agenda"></div>
+  <div id="log" aria-label="Registro de eventos"></div>
+
+  <script src="../dist/calendarapp.js"></script>
+  <script>
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const at = (dayOffset, h, m = 0) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset, h, m);
+
+    const colors = { lavagem: "#0f9f7a", polimento: "#6d5dd3", vitrificacao: "#d0622f", higienizacao: "#2b7fd4" };
+
+    let start = new Date(today);
+    let days = 3;
+    let nextId = 100;
+    const log = document.getElementById("log");
+    const write = (text) => { log.insertAdjacentHTML("afterbegin", `<div>${new Date().toLocaleTimeString("pt-BR")} · ${text}</div>`); };
+    const fmt = (d) => d.toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+    const agenda = new CalendarApp.Agenda(document.getElementById("agenda"), {
+      locale: "pt-BR",
+      start,
+      days,
+      dayStartHour: 8,
+      dayEndHour: 18,
+      snapMinutes: 30,
+      minDayWidth: 420,
+      resources: [
+        { id: "box1", title: "Box 1", subtitle: "Lavagem" },
+        { id: "box2", title: "Box 2", subtitle: "Polimento" },
+        { id: "box3", title: "Box 3", subtitle: "Estética" },
+      ],
+      events: [
+        { id: "1", resourceId: "box1", start: at(0, 8), end: at(0, 10), title: "Lavagem detalhada", subtitle: "Onix · hatch", color: colors.lavagem },
+        { id: "2", resourceId: "box1", start: at(0, 10, 30), end: at(0, 11, 30), title: "Lavagem simples", subtitle: "HB20 · hatch", color: colors.lavagem },
+        { id: "3", resourceId: "box2", start: at(0, 9), end: at(0, 15, 30), title: "Polimento", subtitle: "Hilux · picape", color: colors.polimento },
+        { id: "4", resourceId: "box3", start: at(0, 9), end: at(1, 17), title: "Vitrificação", subtitle: "Compass · SUV", color: colors.vitrificacao },
+        { id: "5", resourceId: "box1", start: at(0, 14), end: at(0, 17), title: "Higienização", subtitle: "Corolla · sedã", color: colors.higienizacao },
+        { id: "6", resourceId: "box2", start: at(1, 8), end: at(1, 12), title: "Polimento", subtitle: "T-Cross · SUV", color: colors.polimento },
+        { id: "7", resourceId: "box1", start: at(1, 9), end: at(1, 10), title: "Lavagem simples", subtitle: "Civic · sedã", color: colors.lavagem },
+        { id: "8", resourceId: "box3", start: at(2, 8, 30), end: at(2, 10), title: "Revisão vitrificação", subtitle: "Renegade · SUV", color: colors.vitrificacao, editable: false },
+        { id: "9", resourceId: "box2", start: at(2, 13), end: at(2, 17), title: "Polimento", subtitle: "Golf · hatch", color: colors.polimento },
+      ],
+      async onEventChange(change) {
+        write(`${change.kind === "move" ? "Movido" : "Duração alterada"}: ${change.event.title} → ${change.resourceId}, ${fmt(change.start)} até ${fmt(change.end)}. Salvando…`);
+        await new Promise((r) => setTimeout(r, 400));
+        if (document.getElementById("fail").checked) {
+          write("Servidor recusou. A agenda voltou o serviço ao lugar.");
+          return false;
+        }
+        write("Salvo.");
+      },
+      onEventClick(event) {
+        write(`Abrir detalhes: ${event.title} (${event.subtitle ?? ""})`);
+      },
+      onSlotClick(slot) {
+        const end = new Date(slot.start.getTime() + 60 * 60 * 1000);
+        agenda.upsertEvent({ id: String(nextId++), resourceId: slot.resourceId, start: slot.start, end, title: "Novo serviço", subtitle: "Toque para editar", color: colors.lavagem });
+        write(`Criado em ${slot.resourceId}, ${fmt(slot.start)}.`);
+      },
+    });
+
+    document.getElementById("agenda").addEventListener("agenda:conflict", (e) => {
+      write(`Conflito: ${e.detail.event.title} bate com ${e.detail.conflicts.map((c) => c.title).join(", ")}.`);
+    });
+
+    const shift = (n) => { start = new Date(start.getFullYear(), start.getMonth(), start.getDate() + n); agenda.setRange(start, days); };
+    document.getElementById("prev").onclick = () => shift(-days);
+    document.getElementById("next").onclick = () => shift(days);
+    document.getElementById("today").onclick = () => { start = new Date(today); agenda.setRange(start, days); };
+    document.querySelectorAll("[data-days]").forEach((btn) => {
+      btn.onclick = () => {
+        days = Number(btn.dataset.days);
+        document.querySelectorAll("[data-days]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        agenda.setRange(start, days);
+      };
+    });
+  </script>
+</body>
+</html>

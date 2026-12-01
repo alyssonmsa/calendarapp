@@ -1,0 +1,46 @@
+{
+  "name": "calendarapp",
+  "version": "0.1.0",
+  "description": "Dependency-free resource agenda: drag appointments between times and resources (bays, rooms, staff), multi-day jobs, conflict detection, keyboard and touch support.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/calendarapp.esm.js",
+  "module": "./dist/calendarapp.esm.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/calendarapp.esm.js"
+    },
+    "./style.css": "./dist/calendarapp.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs && tsc --emitDeclarationOnly --outDir dist/types",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "demo": "npm run build && npx --yes serve ."
+  },
+  "keywords": [
+    "calendar",
+    "scheduler",
+    "resource",
+    "timeline",
+    "agenda",
+    "drag-and-drop",
+    "htmx"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alyssonmsa/calendarapp.git"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "jsdom": "^25.0.0",
+    "typescript": "^5.6.0"
+  }
+}
